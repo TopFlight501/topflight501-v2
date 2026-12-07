@@ -29,6 +29,16 @@
         var s = JSON.parse(localStorage.getItem('tf501:settings') || '{}');
         if (s.theme === 'light' || s.theme === 'dark') document.documentElement.setAttribute('data-theme', s.theme);
       } catch (e) {}
+      // Christmas: the Santa-hat logo and splash snow show until midnight at the end of 31 December, then the normal look comes back by itself
+      window.__festive = Date.now() < new Date(2027, 0, 1).getTime();
+      if (window.__festive) document.documentElement.classList.add('festive');
+      window.__festiveMarks = function () {
+        if (!window.__festive) return;
+        var r = document.documentElement, t = r.getAttribute('data-theme');
+        var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.querySelectorAll('.brand img').forEach(function (i) { i.src = 'img/mark-festive' + (dark ? '-dark' : '') + '.png?v=1'; });
+        document.querySelectorAll('.splash-mark').forEach(function (i) { i.src = 'img/mark-festive.png?v=1'; });
+      };
     })();
   </script>
   <style>
@@ -36,6 +46,7 @@
     @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0C1719;--card:#132225;--teal:#7FC4D2;--muted:#94AAAE;--ink:#E8F1EF;--green:#2BD09E;--line:#24393D;--mark-filter:brightness(0) invert(.85) sepia(.3) hue-rotate(140deg); color-scheme: dark; } }
     :root[data-theme="dark"] { --bg:#0C1719;--card:#132225;--teal:#7FC4D2;--muted:#94AAAE;--ink:#E8F1EF;--green:#2BD09E;--line:#24393D;--mark-filter:brightness(0) invert(.85) sepia(.3) hue-rotate(140deg); color-scheme: dark; }
     html, body { margin: 0; background: var(--bg); }
+    html.festive .brand img, html.festive .splash-mark { filter: none !important; }
     html.booting, html.booting body { background: #F3F6F5; }
     body { font-family: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif; }
 /* splash: the logo sits exactly where Android's own start screen puts it, so the two blend.
@@ -76,7 +87,12 @@
 .splash-dots span:nth-child(2) { animation-delay: .15s; }
 .splash-dots span:nth-child(3) { animation-delay: .3s; }
 @keyframes dot { 0%, 100% { transform: scale(.6); opacity: .4; } 50% { transform: scale(1); opacity: 1; } }
+/* Christmas snow on the loading screen: soft blue-grey flakes so they show on the light background */
+.snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.snow i { position: absolute; top: -12px; border-radius: 50%; background: #B9CFD5; box-shadow: 0 0 2px rgba(30,75,87,.25); animation: snowfall linear infinite; }
+@keyframes snowfall { from { transform: translate3d(0, -12px, 0); } to { transform: translate3d(var(--drift), 105vh, 0); } }
 @media (prefers-reduced-motion: reduce) {
+  .snow { display: none; }
   .splash-disc { display: none; }
   .ring, .splash-board, .splash-mark, .splash-markwrap, .splash-name, .splash-tag, .splash-line, .splash-dots, .splash-dots span { animation: none !important; }
   #splash.out { transition: opacity .45s ease, visibility .45s; }
@@ -86,6 +102,7 @@
 </head>
 <body>
   <div id="splash" role="status" aria-label="Loading Top Flight 501">
+    <div class="snow" id="snow" aria-hidden="true"></div>
     <div class="splash-board" aria-hidden="true">
       <span class="splash-disc"></span>
       <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
@@ -112,7 +129,23 @@
         "Real matches, real scorers, real bragging rights.",
         "It\u2019s not a quiz. It\u2019s a checkout."
       ];
+      if (window.__festive) lines = [
+        "Santa\u2019s checking his list. Are you checking out? \uD83C\uDF84",
+        "All I want for Christmas is a nine-darter. \uD83C\uDF85",
+        "\u2019Tis the season for Boxing Day bangers. \u2744\uFE0F",
+        "Jingle bells, top bins, 501 to zero. \uD83C\uDF84"
+      ];
       document.getElementById('splash-line').textContent = lines[Math.floor(Math.random() * lines.length)];
+      if (window.__festive) {
+        window.__festiveMarks();
+        var snow = document.getElementById('snow'), html = '';
+        for (var k = 0; k < 46; k++) {
+          var size = 3 + Math.random() * 6, dur = 5 + Math.random() * 6;
+          html += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;width:' + size.toFixed(1) + 'px;height:' + size.toFixed(1) + 'px;opacity:' + (.45 + Math.random() * .5).toFixed(2) +
+            ';animation-duration:' + dur.toFixed(1) + 's;animation-delay:-' + (Math.random() * dur).toFixed(1) + 's;--drift:' + (Math.random() * 60 - 30).toFixed(0) + 'px"></i>';
+        }
+        snow.innerHTML = html;
+      } else document.getElementById('snow').remove();
       window.__splashStart = Date.now();
     })();
   </script>
@@ -132,6 +165,7 @@
     </div>
   </header>
   </div>
+  <script>if (window.__festive) { window.__festiveMarks(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', window.__festiveMarks); }</script>
 
   <main id="app" aria-live="polite"></main>
   <div id="modal" hidden></div>
@@ -158,6 +192,6 @@
       caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); }).catch(function () {});
     }
   </script>
-  <script type="module" src="js/app.js?v=99"></script>
+  <script type="module" src="js/app.js?v=100"></script>
 </body>
 </html>
